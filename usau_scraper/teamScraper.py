@@ -5,7 +5,8 @@
 .. moduleauthor:: Erin McNulty
 """
 
-import requests
+from ._http import USAUSession
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import re
 
@@ -64,11 +65,11 @@ def getTeamInfo(**kwargs):
     if len(teams) == 0:
         return {"res": "NOTFOUND"}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         res = {"res": "OK", "teams": []}
 
         for _, endpoint in teams.items():
-            r = req.get(BASE_URL + endpoint)
+            r = req.get(urljoin(BASE_URL, endpoint))
             soup = BeautifulSoup(r.content, 'html.parser')
 
             team = fillInBasicInfo(soup)
@@ -154,11 +155,11 @@ def getTeamSchedule(**kwargs):
     if len(teams) == 0:
         return {"res": "NOTFOUND"}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         res = {"res": "OK", "teams": []}
 
         for _, endpoint in teams.items():
-            r = req.get(BASE_URL + endpoint)
+            r = req.get(urljoin(BASE_URL, endpoint))
             soup = BeautifulSoup(r.content, 'html.parser')
 
             team = fillInBasicInfo(soup)
@@ -260,11 +261,11 @@ def getTeamRoster(**kwargs):
     if len(teams) == 0:
         return {"res": "NOTFOUND"}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         res = {"res": "OK", "teams": []}
 
         for _, endpoint in teams.items():
-            r = req.get(BASE_URL + endpoint)
+            r = req.get(urljoin(BASE_URL, endpoint))
             soup = BeautifulSoup(r.content, 'html.parser')
 
             team = fillInBasicInfo(soup)
@@ -310,17 +311,17 @@ def queryTeam(args):
     if "teamURI" in args:
         return {"singleTeam": args["teamURI"]}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         endpoint = "/teams/events/rankings/"
         teamDict = {}
-        r = req.get(BASE_URL + endpoint)
+        r = req.get(urljoin(BASE_URL, endpoint))
         soup = BeautifulSoup(r.content, 'html.parser')
 
         data = setArgs(args)
         data['__VIEWSTATE'] = soup.find("input", id="__VIEWSTATE").get("value")
         data['__VIEWSTATEGENERATOR'] = soup.find("input", id="__VIEWSTATEGENERATOR").get("value")
         data['__EVENTVALIDATION'] = soup.find("input", id="__EVENTVALIDATION").get("value")
-        r = req.post(BASE_URL + endpoint, data=data)
+        r = req.post(urljoin(BASE_URL, endpoint), data=data)
         soup = BeautifulSoup(r.content, 'html.parser')
 
         links = soup.findAll(id=re.compile("lnkTeam"))

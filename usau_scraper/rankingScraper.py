@@ -5,7 +5,8 @@
 .. moduleauthor:: Cherie Liu
 """
 
-import requests
+from io import StringIO
+from ._http import USAUSession
 from bs4 import BeautifulSoup
 import pandas as pd
 
@@ -88,7 +89,7 @@ def getClubRankings(**kwargs):
 
 
 def queryRankings(args):
-    with requests.Session() as req:
+    with USAUSession() as req:
         endpoint = "/teams/events/team_rankings/?RankSet=" + args["competitionLevel"] + "-" + args["genderDivision"]
         r = req.get(BASE_URL + endpoint)
         soup = BeautifulSoup(r.content, 'html.parser')
@@ -97,7 +98,7 @@ def queryRankings(args):
         soup = BeautifulSoup(r.content, 'html.parser')
 
         table = soup.find('table', id="CT_Main_0_gvList")
-        dfs = pd.read_html(str(table))[0].head(20)
+        dfs = pd.read_html(StringIO(str(table)))[0].head(20)
         teamsDict = dfs.to_dict('records')
 
         return teamsDict

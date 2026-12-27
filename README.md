@@ -2,7 +2,7 @@
 
 The canonical working repository for the Cornfed tournament scouting website and its USA Ultimate scraper. This is a fork of [erin2722/usau-scraper](https://github.com/erin2722/usau-scraper) under Apache-2.0, preserving upstream code and license.
 
-Start with [MISSION.md](MISSION.md), [live-scraping acceptance criteria](LIVE-SCRAPING-ACCEPTANCE.md), and [data-source feasibility](DATA-SOURCE-FEASIBILITY.md). The local snapshot importer is tested; live scraping has not yet passed verification. Development and future deployment belong here. The original Scouter repository is retained as historical provenance, not a second working repository.
+Start with [MISSION.md](MISSION.md), [live-scraping acceptance criteria](LIVE-SCRAPING-ACCEPTANCE.md), and [data-source feasibility](DATA-SOURCE-FEASIBILITY.md). The historical importer is tested and the official college calendar can be retrieved. Live team/tournament result scraping has not yet passed verification. Development and future deployment belong here. The original Scouter repository is retained as historical provenance, not a second working repository.
 
 ## Upstream README
 

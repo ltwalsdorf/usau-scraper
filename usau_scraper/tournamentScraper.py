@@ -5,7 +5,9 @@
 .. moduleauthor:: Erin McNulty
 """
 
-import requests
+from io import StringIO
+from urllib.parse import urljoin, urlparse
+from ._http import USAUSession
 from bs4 import BeautifulSoup
 import pandas as pd
 import re
@@ -77,7 +79,7 @@ def getTournamentPoolPlayResults(competitionLevel, genderDivision, **kwargs):
     if tournamentName == '':
         return {"res": "NOTFOUND"}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         response = {"res": "OK"}
         response[tournamentName] = {}
         response[tournamentName]["pools"] = {}
@@ -108,7 +110,7 @@ def getTournamentPoolPlayResults(competitionLevel, genderDivision, **kwargs):
                     response[tournamentName]["pools"][poolName] = []
 
                     poolTable = pool.find("table")
-                    poolResults = pd.read_html(str(poolTable), na_values=None)
+                    poolResults = pd.read_html(StringIO(str(poolTable)), na_values=None)
 
                     for poolResult in poolResults:
                         response[tournamentName]["pools"][poolName] = poolResult.to_dict("records")
@@ -118,7 +120,7 @@ def getTournamentPoolPlayResults(competitionLevel, genderDivision, **kwargs):
 
                 for section in sections:
                     sectionName = section.find("th").getText()
-                    sectionResults = pd.read_html(str(section), header=0, na_values=None)
+                    sectionResults = pd.read_html(StringIO(str(section)), header=0, na_values=None)
 
                     for sectionResult in sectionResults:
                         sectionResult.columns = sectionResult.iloc[0]
@@ -185,7 +187,7 @@ def getTournamentBracketResults(competitionLevel, genderDivision, **kwargs):
     if tournamentName == '':
         return {"res": "NOTFOUND"}
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         response = {"res": "OK"}
         response[tournamentName] = {}
 
@@ -295,19 +297,29 @@ def getTournamentWinner(competitionLevel, genderDivision, **kwargs):
 
 def queryTournament(competitionLevel, genderDivision, args):
     if "tournamentURI" in args:
-        return {"singleTournament": args["tournamentURI"]}
+        url = urljoin(BASE_URL, args["tournamentURI"])
+        parsed = urlparse(url)
+        parts = parsed.path.strip("/").split("/")
+        if (parsed.scheme != "https" or parsed.hostname != "play.usaultimate.org"
+                or parsed.port not in (None, 443) or parsed.username or parsed.password
+                or len(parts) < 2 or parts[0] != "events" or parts[1] == "tournament"):
+            raise ValueError("Expected a USAU tournament URL")
+        return args.get("eventName") or parts[1], BASE_URL + "/events/" + parts[1]
 
-    with requests.Session() as req:
+    with USAUSession() as req:
         endpoint = "/events/tournament/"
 
         r = req.get(BASE_URL + endpoint, params=setArgs(competitionLevel, genderDivision, args))
         soup = BeautifulSoup(r.content, 'html.parser')
 
-        tournaments = soup.find("div", {"class": "search-results"}).findChildren("tr")
+        container = soup.find("div", {"class": "search-results"})
+        if container is None:
+            raise ValueError("USAU tournament search results missing; page format may have changed")
+        tournaments = container.findChildren("tr")
 
         if len(tournaments) > 1:
             tournamentName = tournaments[1].find("a").getText()
-            tournamentLink = tournaments[1].find("a").get("href")
+            tournamentLink = urljoin(BASE_URL, tournaments[1].find("a").get("href")).rstrip("/")
 
             return tournamentName, tournamentLink
 
