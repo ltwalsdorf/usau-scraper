@@ -1,3 +1,11 @@
+# Frisbee Competition Scouter
+
+The canonical working repository for the Cornfed tournament scouting website and its USA Ultimate scraper. This is a fork of [erin2722/usau-scraper](https://github.com/erin2722/usau-scraper) under Apache-2.0, preserving upstream code and license.
+
+Start with [MISSION.md](MISSION.md), [live-scraping acceptance criteria](LIVE-SCRAPING-ACCEPTANCE.md), and [data-source feasibility](DATA-SOURCE-FEASIBILITY.md). The local snapshot importer is tested; live scraping has not yet passed verification. Development and future deployment belong here. The original Scouter repository is retained as historical provenance, not a second working repository.
+
+## Upstream README
+
 <p align="center">
 <img width="500" alt="USAU logo surrounded by data icons" src="https://user-images.githubusercontent.com/16248113/235183543-063d7200-5dcb-491d-bdbe-2eeaea6b5eee.png">
 </p>
