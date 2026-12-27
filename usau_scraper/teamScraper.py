@@ -163,6 +163,7 @@ def getTeamSchedule(**kwargs):
             soup = BeautifulSoup(r.content, 'html.parser')
 
             team = fillInBasicInfo(soup)
+            team["sourceURL"] = urljoin(BASE_URL, endpoint)
             team["wins"] = 0
             team["losses"] = 0
             team["tournaments"] = {}
@@ -295,14 +296,22 @@ def getTeamRoster(**kwargs):
 
 def fillInBasicInfo(soup):
     team = {}
-    schoolTeam = soup.find(class_="profile_info").find("h4").getText()
-    schoolTeamList = schoolTeam.split(" (")
-
-    team["schoolName"] = schoolTeamList[0].strip()
-    team["teamName"] = schoolTeamList[1].strip()[:-1]
+    # Club profiles need not have an affiliated school or a parenthesized nickname.
+    profile = soup.find(class_="profile_info")
+    heading = profile.find("h4") if profile else None
+    if heading is None:
+        raise ValueError("USAU team profile heading missing")
+    schoolTeam = heading.get_text(" ", strip=True)
     team["competitionLevel"] = soup.find(id="CT_Main_0_ucTeamDetails_dlCompetitionLevel").find("dd").getText()
     team["genderDivision"] = soup.find(id="CT_Main_0_ucTeamDetails_dlGenderDivision").find("dd").getText()
     team["location"] = soup.find(id="CT_Main_0_ucTeamDetails_dlCity").getText().strip()
+    if team["competitionLevel"].strip().casefold() == "club":
+        team["schoolName"] = ""
+        team["teamName"] = schoolTeam
+    else:
+        match = re.fullmatch(r"(.+?)\s*\((.+)\)", schoolTeam)
+        team["schoolName"] = match.group(1).strip() if match else schoolTeam
+        team["teamName"] = match.group(2).strip() if match else ""
 
     return team
 

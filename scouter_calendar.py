@@ -11,6 +11,8 @@ import requests
 from bs4 import BeautifulSoup
 
 CALENDAR_URL = "https://usaultimate.org/college/schedule/"
+CLUB_CALENDAR_URL = "https://usaultimate.org/club/schedule/"
+CALENDARS = {"college": CALENDAR_URL, "club": CLUB_CALENDAR_URL}
 MAX_HTML_BYTES = 4_000_000
 
 
@@ -29,7 +31,7 @@ def _cell_text(row, cls):
                     if str(s).strip().casefold() != (cls + ":").casefold())
 
 
-def parse_calendar(html: bytes) -> list[dict]:
+def parse_calendar(html: bytes, calendar_url: str = CALENDAR_URL) -> list[dict]:
     soup = BeautifulSoup(html, "html.parser")
     rows = soup.select("table.schedule-table tr.tournament")
     if not rows:
@@ -46,8 +48,15 @@ def parse_calendar(html: bytes) -> list[dict]:
             matches = re.findall(r"\b(20\d{2})\b", heading.get_text(" ", strip=True))
             if len(set(matches)) == 1:
                 year = int(matches[0])
-        link = row.select_one("td.results a[href]")
-        url = urljoin(CALENDAR_URL, link["href"]) if link else None
+        # The college calendar labels this cell results; the club calendar uses link.
+        link = row.select_one("td.results a[href], td.link a[href]")
+        url = urljoin(calendar_url, link["href"]) if link else None
+        if url:
+            parsed_url = urlparse(url)
+            # The official club calendar still publishes some plain HTTP URLs.
+            # Upgrade only this exact public host; never follow arbitrary external links.
+            if (parsed_url.scheme == "http" and parsed_url.netloc == "play.usaultimate.org"):
+                url = parsed_url._replace(scheme="https").geturl()
         if url and not _is_event_url(url):
             url = None
         records.append({
@@ -59,10 +68,11 @@ def parse_calendar(html: bytes) -> list[dict]:
     return records
 
 
-def fetch_calendar() -> dict:
+def fetch_calendar(competition: str = "college") -> dict:
     # No retries, proxy rotation, authentication or browser impersonation.
+    calendar_url = CALENDARS[competition]
     with requests.Session() as session:
-        with session.get(CALENDAR_URL, timeout=(8, 20), stream=True,
+        with session.get(calendar_url, timeout=(8, 20), stream=True,
                          allow_redirects=False) as response:
             response.raise_for_status()
             if response.status_code != 200:
@@ -74,9 +84,9 @@ def fetch_calendar() -> dict:
                 content.extend(chunk)
                 if len(content) > MAX_HTML_BYTES:
                     raise ValueError("Calendar response exceeded size limit")
-    events = parse_calendar(bytes(content))
+    events = parse_calendar(bytes(content), calendar_url)
     return {
-        "source_url": CALENDAR_URL,
+        "source_url": calendar_url,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "events": events,
     }
@@ -84,10 +94,11 @@ def fetch_calendar() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--competition", choices=CALENDARS, default="college")
     parser.add_argument("--summary", action="store_true",
                         help="Print aggregate discovery counts instead of event records")
     args = parser.parse_args()
-    result = fetch_calendar()
+    result = fetch_calendar(args.competition)
     if args.summary:
         records = result.pop("events")
         result["event_division_rows"] = len(records)

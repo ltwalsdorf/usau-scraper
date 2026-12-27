@@ -1,5 +1,5 @@
 import unittest
-from scouter_calendar import parse_calendar
+from scouter_calendar import parse_calendar, CLUB_CALENDAR_URL
 
 
 HTML = b"""<h4>January 18-24, 2027</h4>
@@ -34,3 +34,11 @@ class CalendarTests(unittest.TestCase):
     def test_invalid_page_rejected(self):
         with self.assertRaises(ValueError):
             parse_calendar(b"<html><title>Error</title></html>")
+
+    def test_club_mixed_calendar(self):
+        club = (HTML.replace(b"Division:</span>Men", b"Division:</span>Mixed")
+                .replace(b'class="results"', b'class="link"')
+                .replace(b"https://play.usaultimate.org/events/Example/", b"http://play.usaultimate.org/events/Example/"))
+        record = parse_calendar(club, CLUB_CALENDAR_URL)[0]
+        self.assertEqual(record["division"], "Mixed")
+        self.assertEqual(record["event_url"], "https://play.usaultimate.org/events/Example/")

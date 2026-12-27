@@ -13,6 +13,10 @@ tournament the team has registered for, and drill into either the results
 (if the tournament is over) or the schedule and scouting info (if it's
 upcoming) — including a scouting report on any upcoming opponent.
 
+## Validation teams
+
+Every validation run covers two separate teams: Nebraska Cornfed (college men) and Fatal Attraction (Omaha, club mixed). Each must be identified and have its three most recent completed tournaments independently verified against official USAU results. See [LIVE-SCRAPING-ACCEPTANCE.md](LIVE-SCRAPING-ACCEPTANCE.md).
+
 ## Data Source
 
 - **Source of truth:** USAU website, accessed via a web scraper (not the
@@ -57,13 +61,7 @@ to 2014); we only need our team's tournaments and its opponents'.
   explicit waits for content to load and page-identity validation (it
   checks the page's breadcrumb links match the tournament slug it
   requested, retrying if a stale/wrong page was returned).
-- The reference scraper also proxies all requests through **Tor** with
-  circuit rotation, which matters for scraping USAU's *entire* site
-  without getting rate-limited/blocked. Given our scope is one team and
-  its opponents (a small, bounded set of pages), we likely don't need
-  Tor — plain headless Chrome should be fine — but should keep an eye out
-  for rate limiting if scraping grows to cover many opponents' full
-  histories.
+- Use ordinary, bounded access to official pages. Respect the site's access rules and do not rotate proxies or circumvent blocks. Treat transport errors as unavailable rather than as team-name or parser failures; test both divisions.
 
 ### Data model (what to capture per tournament)
 - **Tournament:** name, division, city/state, start/end date, source URL.
